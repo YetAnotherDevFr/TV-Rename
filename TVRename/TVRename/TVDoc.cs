@@ -583,7 +583,15 @@ public class TVDoc : IDisposable, IAsyncDisposable
         catch (Exception e)
         {
             if (Environment.UserInteractive){
-            Logger.Error($"Complete failure to save {PathManager.TVDocSettingsFile.FullName}. {e.Message}");
+                if (e is OperationCanceledException || e is TaskCanceledException)
+                {
+                    Logger.Warn($"Timeout saving {PathManager.TVDocSettingsFile.FullName}. {e.Message}");
+                }
+                else
+                {
+
+                    Logger.Error($"Complete failure to save {PathManager.TVDocSettingsFile.FullName}. {e.Message}");
+                }
             DialogResult dr = ThemeableMessageBox.Show($"Could not save {PathManager.TVDocSettingsFile.Name} due to {e.Message}. Settings and configuration will be lost. Retry? ", "TV Rename",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Error);
                 if (dr != DialogResult.No)
@@ -1819,10 +1827,7 @@ public class TVDoc : IDisposable, IAsyncDisposable
             return;
         }
 
-        if (!sc.IgnoreSeasons.Contains(snum.Value))
-        {
-            sc.IgnoreSeasons.Add(snum.Value);
-        }
+        sc.IgnoreSeason(snum.Value);
 
         // remove all other episodes of this season from the Action list
         ItemList remove = [];
@@ -2505,7 +2510,14 @@ public class TVDoc : IDisposable, IAsyncDisposable
         {
             if (Environment.UserInteractive)
             {
-                Logger.Error($"Complete failure to save {PathManager.UILayoutFile.FullName}. {e.Message}");
+                if (e is OperationCanceledException || e is TaskCanceledException)
+                {
+                    Logger.Warn($"Timeout saving {PathManager.UILayoutFile.FullName}. {e.Message}");
+                }
+                else
+                {
+                    Logger.Error($"Complete failure to save {PathManager.UILayoutFile.FullName}. {e.Message}");
+                }
                 DialogResult dr = ThemeableMessageBox.Show($"Could not save {PathManager.UILayoutFile.FullName} due to {e.Message}. Layout will be lost. Retry? ", "TV Rename",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Error);
                 if (dr != DialogResult.No)

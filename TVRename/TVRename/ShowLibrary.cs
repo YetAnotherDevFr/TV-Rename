@@ -54,15 +54,12 @@ public class ShowLibrary : ConcurrentDictionary<ShowConfiguration, int>
         {
             foreach (ShowConfiguration existingshow in matchingShows)
             {
-                if (showErrors)
+                Logger.Warn($"Trying to add {newShow}, but we already have {existingshow}");
+                try { existingshow.TakeBestFrom(newShow, showErrors); }
+                catch (InvalidOperationException)
                 {
-                    //TODO Merge them in
-                    Logger.Error($"Trying to add {newShow}, but we already have {existingshow}");
-                    Logger.Error(Environment.StackTrace);
-                }
-                else
-                {
-                    Logger.Warn($"Trying to add {newShow}, but we already have {existingshow}");
+                    Logger.Warn($"Failed to mege {newShow}, into {existingshow} adding instead");
+                    TryAdd(newShow, 0);
                 }
             }
             return;
@@ -170,9 +167,18 @@ public class ShowLibrary : ConcurrentDictionary<ShowConfiguration, int>
                 return null;
             case 1:
                 return matching.First();
+            case 2:
+                {
+                    ShowConfiguration first = matching.First();
+                    ShowConfiguration second = matching.Last();
+                    Remove(second);
+                    Logger.Warn($"Searched for {id} on {provider.PrettyPrint()} TV Show Library has 2: {first}, {second}. Merging...");
+                    first.TakeBestFrom(second, true);
+                    return first;
+                }
         }
 
-        //OK we have multiple!!
+        //OK we still have multiple!!
         Logger.Error($"Searched for {id} on {provider.PrettyPrint()} TV Show Library has multiple: {matching.Select(x => x.ToString()).ToCsv()}");
         return matching.FirstOrDefault(x => x.Provider == provider) ?? matching.First();
     }
@@ -377,7 +383,7 @@ public class ShowLibrary : ConcurrentDictionary<ShowConfiguration, int>
     {
         if (this.Shows.Contains(sc))
         {
-            sc.CheckHintExists(hint);
+            sc.CheckAliasExists(hint);
             return;
         }
 
@@ -388,7 +394,7 @@ public class ShowLibrary : ConcurrentDictionary<ShowConfiguration, int>
             case 0:
                 return;
             case 1:
-                matchingShows.First().CheckHintExists(hint);
+                matchingShows.First().CheckAliasExists(hint);
                 break;
             default:
                 {
@@ -400,7 +406,7 @@ public class ShowLibrary : ConcurrentDictionary<ShowConfiguration, int>
 
     internal List<ProcessedEpisode>? GetRandomSeasonEpisodes()
     {
-        return GetSortedShows().SelectMany(si => si.GetSortedSeasons()).FirstOrDefault();
+        return GetSortedShows().SelectMany(si => si.GetSortedSeasonEpisodes()).FirstOrDefault();
     }
 
     internal void Remove(ShowConfiguration si)
