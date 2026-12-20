@@ -40,15 +40,19 @@ public static class FileHelper
             }
             catch (NotSupportedException)
             {
+                Logger.Warn($"Could not get directories for {di.FullName}");
             }
             catch (UnauthorizedAccessException)
             {
+                Logger.Warn($"Could not access directories for {di.FullName}");
             }
             catch (System.IO.DirectoryNotFoundException)
             {
+                Logger.Warn($"Could not find directories for {di.FullName}");
             }
             catch (System.IO.IOException)
             {
+                Logger.Warn($"Could not access directories for {di.FullName}");
             }
             return [];
         });
@@ -79,15 +83,19 @@ public static class FileHelper
             }
             catch (NotSupportedException)
             {
+                Logger.Warn($"Could not get files for {di.FullName}");
             }
             catch (UnauthorizedAccessException)
             {
+                Logger.Warn($"Could not access files for {di.FullName}");
             }
             catch (System.IO.DirectoryNotFoundException)
             {
+                Logger.Warn($"Could not find files for {di.FullName}");
             }
             catch (System.IO.IOException)
             {
+                Logger.Warn($"Could not access files for {di.FullName}");
             }
             return [];
         });
@@ -273,46 +281,16 @@ public static class FileHelper
     }
     public static bool IsImportant(this DirectoryInfo info)
     {
-        if (info.Name.Equals("subs", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
+        string[] unimportantFolders = ["subs", "subtitles", "subfiles", ".actors", "actors", "sample", ".AppleDouble", "art"];
 
-        if (info.Name.Equals("subtitles", StringComparison.OrdinalIgnoreCase))
+        foreach (string folderName in unimportantFolders)
         {
-            return false;
+            if (info.Name.Equals(folderName, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
         }
-
-        if (info.Name.Equals("subfiles", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (info.Name.Equals(".actors", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (info.Name.Equals("actors", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (info.Name.Equals("sample", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (info.Name.Equals(".AppleDouble", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (info.Name.Equals("art", StringComparison.CurrentCultureIgnoreCase))
-        {
-            return false;
-        }
-
+        
         return true;
     }
 
@@ -327,7 +305,19 @@ public static class FileHelper
     public static bool IsThumb(this FileInfo file) =>
         file.FileNameNoExt().EndsWith("-thumb", StringComparison.OrdinalIgnoreCase);
 
-    public static bool IsArchiveFile(this FileInfo file) => file.IsFileOfType(".zip;.rar;.tar;.tar.gz;.gz;.7z");
+    static string ARCHIVE_FILES => ".zip;.rar;.tar;.tar.gz;.gz;.7z";
+    public static bool IsArchiveFile(this FileInfo file) => file.IsFileOfType(ARCHIVE_FILES);
+
+    public static bool IsArchiveExtension(this string extensionToTest)
+    {
+        return ARCHIVE_FILES.FromScsv()
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(RemoveDotFrom)
+            .Any(s => extensionToTest.EndsWith(s, StringComparison.InvariantCultureIgnoreCase));
+    }
+
+    private static string RemoveDotFrom(string s) => s.StartsWith('.') ? s[1..] : s;
+
     public static bool IsImageFile(this FileInfo file) => file.IsFileOfType(".jpg;.jpeg;.gif;.tbn");
     private static bool IsFileOfType(this FileInfo file, string extensions)
     {
