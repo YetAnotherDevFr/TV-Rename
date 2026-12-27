@@ -33,6 +33,11 @@ public partial class AutoAddMedia : Form, ICodeWindow
         tvCodeFinder = new TvCodeFinder("", TVDoc.ProviderType.libraryDefault, this) { Dock = DockStyle.Fill };
         movieCodeFinder = new MovieCodeFinder("", TVDoc.ProviderType.libraryDefault, this) { Dock = DockStyle.Fill };
 
+        //These are added after the window has scaled, so need to scale the columns here
+        SizeF factor = new(DeviceDpi / 96F, 1F);
+        tvCodeFinder.lvMatches.ScaleListViewColumns(factor);
+        movieCodeFinder.lvMatches.ScaleListViewColumns(factor);
+
         tvCodeFinder.SelectionChanged += MTCCF_SelectionChanged;
         movieCodeFinder.SelectionChanged += MTCCF_SelectionChanged;
     }
@@ -117,8 +122,8 @@ public partial class AutoAddMedia : Form, ICodeWindow
         }
     }
 
-    public ShowConfiguration ShowConfiguration { get; }
-    public MovieConfiguration MovieConfiguration { get; }
+    public ShowConfiguration ShowConfiguration { get; private set; }
+    public MovieConfiguration MovieConfiguration { get; private set; }
     public Language? SelectedLanguage() => null;
 
     private void SetShowItem()
@@ -186,6 +191,10 @@ public partial class AutoAddMedia : Form, ICodeWindow
             DialogResult = DialogResult.None;
             return;
         }
+
+        //We only want what the user has picked, SetHint may have already set these up
+        ShowConfiguration = new ShowConfiguration();
+        MovieConfiguration = new MovieConfiguration();
 
         if (tabControl1.SelectedTab == tpTV)
         {
